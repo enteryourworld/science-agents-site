@@ -1,0 +1,68 @@
+{% extends 'agents/base.html' %}
+{% block title %}Лаба 2 — поиск статей{% endblock %}
+{% block content %}
+<section class="page-head">
+    <div>
+        <p class="eyebrow">лабораторная 2</p>
+        <h1>Агент для поиска научных статей</h1>
+        <p>Ищет работы за период с {{ from_year }} года: DOI, ссылки, аннотации, саммариз и анализ.</p>
+    </div>
+</section>
+
+<form method="post" class="search-form">
+    {% csrf_token %}
+    <label>Поисковый запрос</label>
+    <textarea name="query" rows="3">{{ query }}</textarea>
+    <div class="form-row">
+        <label>Статей на источник
+            <input type="number" name="max_per_source" value="6" min="1" max="20">
+        </label>
+        <label class="checkbox">
+            <input type="checkbox" name="with_llm" {% if analyzed %}checked{% endif %}>
+            сразу сделать LLM-анализ первых 5 статей
+        </label>
+    </div>
+    <button class="button" type="submit">Запустить поиск</button>
+</form>
+
+{% if notes %}
+<section class="panel compact">
+    <h2>Статус источников</h2>
+    <ul>
+        {% for note in notes %}
+            <li><strong>{{ note.source }}:</strong> {{ note.text }}</li>
+        {% endfor %}
+    </ul>
+</section>
+{% endif %}
+
+<section class="results">
+    <h2>Найденные статьи</h2>
+    {% for article in articles %}
+        <article class="article-card">
+            <div class="article-meta">
+                <span>{{ article.get_source_display }}</span>
+                {% if article.year %}<span>{{ article.year }}</span>{% endif %}
+                {% if article.doi %}<span>DOI: {{ article.doi }}</span>{% endif %}
+            </div>
+            <h3>{{ article.title }}</h3>
+            {% if article.authors %}<p class="muted">{{ article.authors }}</p>{% endif %}
+            {% if article.abstract %}<p>{{ article.abstract|truncatechars:700 }}</p>{% endif %}
+                {% if article.analysis_ru %}
+        <details open>
+            <summary>Полный ответ LLM / анализ статьи</summary>
+            <div class="analysis">{{ article.analysis_ru|linebreaksbr }}</div>
+        </details>
+    {% elif article.summary_ru %}
+        <details open>
+            <summary>LLM-анализ / саммариз</summary>
+            <div class="analysis">{{ article.summary_ru|linebreaksbr }}</div>
+        </details>
+    {% endif %}
+            {% if article.url %}<a href="{{ article.url }}" target="_blank" rel="noreferrer">Открыть статью/страницу источника</a>{% endif %}
+        </article>
+    {% empty %}
+        <p class="muted">Пока нет результатов. Нажмите “Запустить поиск”.</p>
+    {% endfor %}
+</section>
+{% endblock %}

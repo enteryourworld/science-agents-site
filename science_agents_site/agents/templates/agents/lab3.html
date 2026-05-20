@@ -1,0 +1,61 @@
+{% extends 'agents/base.html' %}
+{% block title %}Лаба 3 — RAG+LLM{% endblock %}
+{% block content %}
+<section class="page-head">
+    <div>
+        <p class="eyebrow">лабораторная 3</p>
+        <h1>Агент помощник учёного: RAG + LLM</h1>
+        <p>Сначала ищет релевантные фрагменты в базе знаний, потом формирует ответ через LLM.</p>
+    </div>
+</section>
+
+<section class="grid-2">
+    <form method="post" class="panel">
+        {% csrf_token %}
+        <input type="hidden" name="form_type" value="upload_text">
+        <h2>Добавить текст в RAG</h2>
+        <label>Название документа</label>
+        <input type="text" name="title" placeholder="Например: Обзор по water splitting in ion-exchange membranes">
+        <label>Текст статьи / аннотации / конспекта</label>
+        <textarea name="text" rows="10" placeholder="Вставьте сюда текст, который агент будет использовать как базу знаний"></textarea>
+        <button class="button" type="submit">Добавить в базу</button>
+    </form>
+
+    <form method="post" class="panel ask-panel">
+        {% csrf_token %}
+        <input type="hidden" name="form_type" value="ask">
+        <h2>Задать вопрос</h2>
+        <label>Вопрос учёного</label>
+        <textarea name="question" rows="6" placeholder="Например: Какие факторы усиливают диссоциацию воды в электромембранных системах?">{{ question }}</textarea>
+        <button class="button" type="submit">Получить RAG-ответ</button>
+    </form>
+</section>
+
+{% if rag_answer %}
+<section class="panel answer">
+    <h2>Ответ агента</h2>
+    <p>{{ rag_answer|linebreaksbr }}</p>
+    {% if used_chunks %}
+        <h3>Использованные фрагменты</h3>
+        {% for chunk in used_chunks %}
+            <details>
+                <summary>{{ chunk.document.title }} — фрагмент {{ chunk.order }}</summary>
+                <p>{{ chunk.text }}</p>
+            </details>
+        {% endfor %}
+    {% endif %}
+</section>
+{% endif %}
+
+<section class="panel compact">
+    <h2>Документы в RAG-базе</h2>
+    {% for doc in documents %}
+        <div class="doc-row">
+            <strong>{{ doc.title }}</strong>
+            <span>{{ doc.chunks.count }} фрагм.</span>
+        </div>
+    {% empty %}
+        <p class="muted">Пока база пустая. Запустите поиск в лабе 2 или вставьте текст вручную.</p>
+    {% endfor %}
+</section>
+{% endblock %}
